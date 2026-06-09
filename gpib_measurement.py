@@ -5,9 +5,14 @@ import numpy as np
 import os
 from datetime import datetime
 import time
+# array with the input voltages for the LED for measurement/calibrations
+vmin = 0
+vmax = 2.5
+vstep = 0.01
+v = np.arange(vmin, vmax, vstep)
 
 action = "calibration" # "calibration" or "measurement"
-LED_color = "amber" # "red", "green", "blue", or "amber"
+LED_color = "red" # "red", "green", "blue", or "amber"
 
 if LED_color == "red":
     max_current = 0.03
@@ -37,7 +42,16 @@ VS.write("VOLT 0.0")
 VS.write("OUTP ON")
 print("Agilent Voltage Source output enabled.")
 
+# Keithley 2400 SourceMeter setup
+smu = rm.open_resource('GPIB0::20::INSTR')
+smu.timeout = 5000
+print(f"Connected to: {smu.query('*IDN?')}")
+# switch off display to avoid light pollution
+smu.write(":DISPlay:BRIGhtness 0")
+
 if action == "calibration":
+    # array to save optical power
+    P = np.zeros(len(v))
     print("Calibration mode")
     OPM = rm.open_resource('GPIB0::2::INSTR')
     OPM.timeout = 5000
@@ -82,13 +96,22 @@ if action == "calibration":
     opm_write(f"W{lambda_peak}") # Set wavelength
     opm_query("W?")
     print("✓ Wavelength set to: ", opm_query("W?"), " nm") # Verify wavelength was set
+
+    # Calibration loop
+    for i in v:
+        VS.write(f"VOLT {i}")
+        time.sleep(0.1)
+        opm_query("D?") # we query twice because the first time it returns the previous value
+        P[i] = opm_query("D?")
+        print(f"Voltage: {i} V, Power: {P[i]} W")
+        
+    # save data
+    data = np.column_stack((v, P))
+    np.save(f"calibration_{LED_color}.npy", data)
     
 
 if action == "measurement":
     print("Measurement mode")
-    smu = rm.open_resource('GPIB0::20::INSTR')
-    smu.timeout = 5000
-    print(f"Connected to: {smu.query('*IDN?')}")
 
     # Basic SMU Setup
     smu.write("*RST")
