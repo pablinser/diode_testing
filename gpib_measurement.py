@@ -98,12 +98,32 @@ if action == "calibration":
     print("✓ Wavelength set to: ", opm_query("W?"), " nm") # Verify wavelength was set
 
     # Calibration loop
-    for i in v:
-        VS.write(f"VOLT {i}")
-        time.sleep(0.1)
-        print(opm_query("D?")) # we query twice because the first time it returns the previous value
-        P[i] = float(opm_query("D?"))
-        print(f"Voltage: {i} V, Power: {P[i]} W")
+    for idx, val in enumerate(v):
+        VS.write(f"VOLT {val}")
+        #time.sleep(0.5)
+        flag = True
+        while flag:
+            try:
+                opm_query("D?") # we query twice because the first time it returns the previous value
+                #time.sleep(0.5)
+                a = opm_query("D?")
+                flag = False
+            except Exception as e:
+                print(f"✗ Failed to query OPM: {e}")
+                print("Retrying...")
+        #time.sleep(0.5)
+        flag = True
+        while flag:
+            try:
+                print(a)
+                P[idx] = float(a)
+                flag = False
+            except ValueError:
+                # for some reason the OPM returns a string with a newline character sometimes
+                # we try again
+                a = opm_query("D?")
+                time.sleep(0.5)
+        print(f"Voltage: {val} V, Power: {P[idx]} W")
         
     # save data
     data = np.column_stack((v, P))
