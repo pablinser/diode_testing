@@ -101,8 +101,8 @@ if action == "calibration":
     for i in v:
         VS.write(f"VOLT {i}")
         time.sleep(0.1)
-        opm_query("D?") # we query twice because the first time it returns the previous value
-        P[i] = opm_query("D?")
+        print(opm_query("D?")) # we query twice because the first time it returns the previous value
+        P[i] = float(opm_query("D?"))
         print(f"Voltage: {i} V, Power: {P[i]} W")
         
     # save data
