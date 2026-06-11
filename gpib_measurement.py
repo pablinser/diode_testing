@@ -9,7 +9,7 @@ import time
 vstep = 0.01
 n_meas = 25 # number of measurements to average
 action = "measurement" # "calibration" or "measurement" or "leak_cal"
-LED_color = "green" # "red", "green", "blue", or "amber"
+LED_color = "amber" # "red", "green", "blue", or "amber"
 PD_id = "BULK_6"
 
 # voltage sweep in SMU
